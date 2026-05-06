@@ -63,10 +63,10 @@ Training takes ~5-15 min on CPU, ~1-3 min on GPU.
 
 ```bash
 # Terminal 1
-ollama serve
+ollama run mistral
 
 # Terminal 2
-python app.py
+python main.py
 # Open http://localhost:5000
 ```
 
@@ -106,4 +106,4 @@ project/
 - `Flask` — chatbot web server
 
 ## Demo Video
-[Loom link here]
+https://drive.google.com/file/d/1hKCVr-hnR1c4y6itbQ8CRYgI0bDOk5H3/view?usp=sharing
