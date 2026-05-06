@@ -1,0 +1,11 @@
+pandas
+sentence-transformers
+scikit-learn
+numpy
+flask
+flask-cors
+faiss-cpu
+torch
+tqdm
+langchain
+langchain-community
