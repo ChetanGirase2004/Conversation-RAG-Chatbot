@@ -20,7 +20,7 @@ Queries are embedded using the same model. Three retrieval paths run in parallel
 All three are combined into a single context block and injected into the Mistral prompt.
 
 ## How Persona Is Built
-The first 200 conversations are passed to local Ollama Mistral with a structured prompt.
+The first  conversations are passed to local Ollama Mistral with a structured prompt.
 Mistral extracts: habits, personal facts, personality traits, and communication style
 based **only on explicit signals** in the text — no guessing.
 Saved as `models/persona.json` and reused on every query.
