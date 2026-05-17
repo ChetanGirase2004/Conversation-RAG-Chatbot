@@ -20,7 +20,7 @@ Queries are embedded using the same model. Three retrieval paths run in parallel
 All three are combined into a single context block and injected into the Mistral prompt.
 
 ## How Persona Is Built
-The first 200 conversations are passed to local Ollama Mistral with a structured prompt.
+The first  conversations are passed to local Ollama Mistral with a structured prompt.
 Mistral extracts: habits, personal facts, personality traits, and communication style
 based **only on explicit signals** in the text — no guessing.
 Saved as `models/persona.json` and reused on every query.
@@ -63,10 +63,10 @@ Training takes ~5-15 min on CPU, ~1-3 min on GPU.
 
 ```bash
 # Terminal 1
-ollama serve
+ollama run mistral
 
 # Terminal 2
-python app.py
+python main.py
 # Open http://localhost:5000
 ```
 
@@ -106,4 +106,4 @@ project/
 - `Flask` — chatbot web server
 
 ## Demo Video
-[Loom link here]
+https://drive.google.com/file/d/1hKCVr-hnR1c4y6itbQ8CRYgI0bDOk5H3/view?usp=sharing
