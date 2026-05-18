@@ -3,27 +3,7 @@
 A fully local RAG (Retrieval-Augmented Generation) system built on 11,000 real conversations.
 Uses FAISS vector search + topic checkpoints + user persona extraction to answer questions about a user — powered by local Ollama Mistral (no API key needed).
 
----
-
-## How Topic Detection Works
-Each message is embedded using `sentence-transformers/all-MiniLM-L6-v2` (CUDA-accelerated if available).
-Consecutive message embeddings are compared via cosine similarity.
-When similarity drops below **0.50**, a new topic segment begins.
-Each segment gets a summary and its centroid embedding stored for retrieval.
-
-## How Retrieval Works
-Queries are embedded using the same model. Three retrieval paths run in parallel:
-1. **FAISS flat inner-product search** → top-8 raw message chunks
-2. **Cosine similarity over topic checkpoint centroids** → top-3 topic summaries
-3. **Cosine similarity over rolling 100-message checkpoint centroids** → top-2 rolling summaries
-
-All three are combined into a single context block and injected into the Mistral prompt.
-
-## How Persona Is Built
-The first  conversations are passed to local Ollama Mistral with a structured prompt.
-Mistral extracts: habits, personal facts, personality traits, and communication style
-based **only on explicit signals** in the text — no guessing.
-Saved as `models/persona.json` and reused on every query.
+> **Architecture & Sync Design** — See [`SYSTEM_DESIGN.md`](./SYSTEM_DESIGN.md) for the full system architecture, what stays local vs. syncs to cloud, conflict resolution strategy, and storage breakdown.
 
 ---
 
@@ -46,10 +26,12 @@ mkdir data
 cp /path/to/conversations.csv data/
 ```
 
-## Training (Run Once)
+## Training & Run Order
+
+### Core RAG (Run Once)
 
 ```bash
-# Terminal 1 — start Ollama
+# Terminal 1 — always keep running
 ollama serve
 
 # Terminal 2
@@ -59,24 +41,18 @@ python persona/extractor.py    # extracts persona JSON
 
 Training takes ~5-15 min on CPU, ~1-3 min on GPU.
 
-## Running the Chatbot
+### Round 2 — New Steps 
 
 ```bash
-# Terminal 1
-ollama run mistral
+# Terminal 1 — always keep running
+ollama serve
 
-# Terminal 2
-python main.py
-# Open http://localhost:5000
+# Terminal 2 — Round 2 new steps only
+python intent_classifier/train_classifier.py   # trains in seconds, saves 2MB model
+python persona_drift/detector.py               # builds drift_timeline.json
+
+python app.py   # → http://localhost:5000
 ```
-
-## Example Questions
-- "What kind of person is this user?"
-- "What are their habits?"
-- "How do they communicate?"
-- "What career would suit this user?"
-- "If this user walked into a room, how would they introduce themselves?"
-
 ## Project Structure
 
 ```
@@ -84,17 +60,31 @@ project/
 ├── data/
 │   └── conversations.csv
 ├── rag/
-│   ├── parser.py          # CSV → message dicts
-│   ├── train_rag.py       # embed + topic/rolling checkpoints + FAISS
-│   └── retriever.py       # load index + retrieve context
+│   ├── parser.py              # CSV → message dicts
+│   ├── train_rag.py           # embed + topic/rolling checkpoints + FAISS
+│   └── retriever.py           # load index + retrieve context
 ├── persona/
-│   └── extractor.py       # Mistral-based persona extraction
-├── models/                # generated after training
+│   └── extractor.py           # Mistral-based persona extraction
+├── persona_drift/             # Round 2
+│   ├── __init__.py
+│   └── detector.py            # builds drift_timeline.json
+├── intent_classifier/         # Round 2
+│   ├── __init__.py
+│   ├── train_classifier.py    # trains TF-IDF + LR model (~2MB)
+│   └── classifier.py
+├── conflict_resolver/         # Round 2
+│   ├── __init__.py
+│   └── resolver.py
+├── models/                    # generated after training
 │   ├── faiss.index
 │   ├── rag_store.pkl
-│   └── persona.json
-├── config.py              # all settings in one place
-├── app.py                 # Flask chatbot
+│   ├── intent_classifier.pkl
+│   ├── persona.json
+│   └── drift_timeline.json
+├── system_design/
+│   └── SYSTEM_DESIGN.md       # architecture, sync & conflict resolution details
+├── config.py                  # all settings in one place
+├── app.py                     # Flask chatbot (use instead of main.py from Round 2)
 └── requirements.txt
 ```
 
@@ -107,3 +97,4 @@ project/
 
 ## Demo Video
 https://drive.google.com/file/d/1hKCVr-hnR1c4y6itbQ8CRYgI0bDOk5H3/view?usp=sharing
+https://drive.google.com/file/d/1niB7Swdv5aMgKMMM8_Qabo-UIIwLSjIG/view?usp=sharing
